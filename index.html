@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Nutrition label reader</title>
-<meta name="claude:search" content="A phone tool that reads a Nutrition Facts label from a photo and turns the numbers into charts. Snap the label and it shows a calorie donut split by fat, carbs and protein, % Daily Value bars marked low or high, rings for each vitamin and mineral, and fat and carb breakdowns, scaled to how many servings you eat. Numbers can also be typed or corrected by hand. Styled like a black-and-white Nutrition Facts panel with bold rules.">
+<meta name="claude:search" content="A phone tool that reads a Nutrition Facts label from a photo and turns the numbers into charts. Snap the label and it shows a calorie donut split by fat, carbs and protein, % Daily Value bars marked low or high, rings for each vitamin and mineral, fat and carb breakdowns, and a button that logs the serving to Apple Health through a shortcut, scaled to how many servings you eat. Numbers can also be typed or corrected by hand. Styled like a black-and-white Nutrition Facts panel with bold rules.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Nutrition">
@@ -91,6 +91,17 @@ label.pri input{position:absolute;width:1px;height:1px;opacity:0}
   <div class="cal"><span>Calories</span><strong id="rCal">0</strong></div>
   <div class="mid"></div>
   <p class="sample" id="sampleNote">Sample label shown. Take a photo to read your own.</p>
+  <style>
+  .hk{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:12px}
+  .hkbtn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;border-radius:10px;background:#e6261f;color:#fff;font-weight:800;text-decoration:none}
+  .hkbtn svg{width:20px;height:20px}
+  .hkbtn[aria-disabled=true]{opacity:.4;pointer-events:none}
+  .hkbtn:focus-visible{outline:3px solid var(--carb);outline-offset:2px}
+  </style>
+  <div class="hk">
+    <a class="hkbtn" id="hkBtn" href="#hkSetup"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.1 0 3.6 1.2 5.3 3 1.7-1.8 3.2-3 5.3-3 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z"/></svg>Log to Apple Health</a>
+    <span class="sub" id="hkNote"></span>
+  </div>
 </section>
 
 <style>
@@ -182,6 +193,34 @@ label.pri input{position:absolute;width:1px;height:1px;opacity:0}
 .grid input{min-height:44px;border:2px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);padding:0 10px;width:100%}
 .read{font-size:13px;color:var(--soft);margin:10px 0 0}
 </style>
+<style>
+.setup summary{cursor:pointer;font-weight:800;font-size:18px;min-height:44px;display:flex;align-items:center}
+.setup ol{padding-left:1.3em;margin:8px 0 0}
+.setup li{margin:0 0 10px}
+.setup code{background:var(--faint);padding:1px 6px;border-radius:5px;overflow-wrap:anywhere}
+.map{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:4px;font-size:15px}
+.map li{display:grid;grid-template-columns:minmax(0,7.5em) minmax(0,1fr) auto;gap:8px;border-top:1px solid var(--faint);padding:6px 0;margin:0}
+.map li span:last-child{color:var(--soft)}
+.copyrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px}
+.copyrow button{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 2px var(--line);min-height:40px}
+</style>
+<section class="card panel setup" id="hkSetup">
+  <details id="setupBox">
+    <summary>Set up Apple Health logging (one time)</summary>
+    <p class="read">The button sends this serving's numbers to a shortcut, and the shortcut saves them in the Health app. You build the shortcut once in Apple's free Shortcuts app; it takes about 10 minutes.</p>
+    <ol>
+      <li>Open <b>Shortcuts</b>, tap <b>+</b>, and name the shortcut exactly <code>Log Nutrition</code>. <span class="copyrow"><button type="button" data-copy="Log Nutrition">Copy name</button></span></li>
+      <li>Tap the <b>ⓘ</b> (shortcut details) and turn on <b>Show in Share Sheet</b>, so it can receive text. Under it, set the input type to <b>Text</b> only.</li>
+      <li>Add the action <b>Get Dictionary from Input</b>. Its input should read <b>Shortcut Input</b>.</li>
+      <li>For each row below, add two actions: <b>Get Dictionary Value</b> (Get <b>Value</b> for the key on the left in <b>Dictionary</b>), then <b>Log Health Sample</b> with the type in the middle, <b>Value</b> set to the Dictionary Value, and the unit on the right. Do the first four at least; the rest are optional.
+        <ul class="map" id="hkMap"></ul>
+      </li>
+      <li>Run it once from this app. iPhone asks to let Shortcuts write to Health: allow every type. To skip the pop-up later, turn off <b>Show When Run</b> in the shortcut's details.</li>
+    </ol>
+    <p class="read">After logging, swipe back or tap the app's icon to come back. Every key is always sent, as 0 when a label doesn't list it, so the shortcut never stops on a missing value.</p>
+  </details>
+</section>
+
 <section class="card panel edit">
   <details id="editBox">
     <summary>Check or type the numbers</summary>
@@ -227,6 +266,13 @@ const F = [
   ['iron','Iron','mg',18,'vm'],
   ['potassium','Potassium','mg',4700,'vm']
 ];
+// key sent to the shortcut, Health sample type, unit to pick in the shortcut
+const HK_NAME = 'Log Nutrition';
+const HK = [
+  ['calories','Dietary Energy','kcal (Cal)'],['protein','Protein','g'],['carbs','Carbohydrates','g'],['fat','Total Fat','g'],
+  ['satFat','Saturated Fat','g'],['sugars','Dietary Sugar','g'],['fiber','Fiber','g'],['sodium','Sodium','mg'],
+  ['cholesterol','Dietary Cholesterol','mg'],['calcium','Calcium','mg'],['iron','Iron','mg'],['potassium','Potassium','mg'],['vitaminD','Vitamin D','mcg']
+];
 const SAMPLE = { name:'Granola bar', servingSize:'1 bar (40g)', calories:190, fat:7, satFat:2.5, transFat:0, cholesterol:0, sodium:140, carbs:29, fiber:3, sugars:12, addedSugars:10, protein:4, vitaminD:0, calcium:20, iron:1.1, potassium:120 };
 
 let label = { ...SAMPLE }, servings = 1, isSample = true;
@@ -271,6 +317,10 @@ function draw() {
   $('servSize').textContent = label.servingSize ? 'Serving: ' + label.servingSize : '';
   $('rName').textContent = label.name || '';
   $('sampleNote').hidden = !isSample;
+  const hk = {}; HK.forEach(([k]) => hk[k] = Math.round((+label[k] || 0) * servings * 10) / 10);
+  $('hkBtn').href = 'shortcuts://run-shortcut?name=' + encodeURIComponent(HK_NAME) + '&input=text&text=' + encodeURIComponent(JSON.stringify(hk));
+  $('hkBtn').setAttribute('aria-disabled', isSample ? 'true' : 'false');
+  $('hkNote').textContent = isSample ? 'Scan or type a label first.' : 'Logs ' + (servings === 1 ? '1 serving' : $('servOut').textContent + ' servings') + ' \u00b7 needs the one-time setup below';
   const fatC = num('fat') * 9, carbC = num('carbs') * 4, proC = num('protein') * 4, macro = fatC + carbC + proC;
   $('rCal').textContent = Math.round(label.calories != null ? num('calories') : macro);
 
@@ -334,6 +384,11 @@ function draw() {
   ].map(([b,s]) => `<div class="fact"><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join('');
 }
 
+$('hkMap').innerHTML = HK.map(([k,t,u]) => `<li><code>${k}</code><span>${t}</span><span>${u}</span></li>`).join('');
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-copy]'); if (!b) return;
+  navigator.clipboard?.writeText(b.dataset.copy).then(() => { b.textContent = 'Copied'; setTimeout(() => b.textContent = 'Copy name', 1500); }, () => {});
+});
 $('minus').addEventListener('click', () => { servings = Math.max(.5, servings - .5); draw(); });
 $('plus').addEventListener('click', () => { servings = Math.min(10, servings + .5); draw(); });
 
