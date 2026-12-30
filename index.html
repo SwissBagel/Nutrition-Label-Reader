@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nutrition label reader</title>
+<meta name="claude:search" content="A phone tool that reads a Nutrition Facts label from a photo and turns the numbers into charts. Snap the label and it shows a calorie donut split by fat, carbs and protein, % Daily Value bars marked low or high, rings for each vitamin and mineral, and fat and carb breakdowns, scaled to how many servings you eat. Numbers can also be typed or corrected by hand. Styled like a black-and-white Nutrition Facts panel with bold rules.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Nutrition">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#ffffff">
+<link rel="apple-touch-icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAIAAACyr5FlAAACTElEQVR42u3dsU0EMRBA0bFFRgVkZBRDCQhRG0KUQDFkZFRAvGRER2JWeMZ+L0fC3i/f3noN7TiOgEu6KUAciANxIA7EgTgQB+JAHIgDxIE4EAfiQByIgxquxn6stWbuChl738/KgTgQB+JAHIgDcRBbPOc49/s0Zzn3+ZOVA3EgDsSBOBAH4iC2fs7hnY+o87qGlQNxIA7EgTgQB+JAHIgDxIE4EAfiQBzEolv2jilYORAH4gBxIA7EgTgQB+JAHIgDcSAOEAcxY8v+sjdH70fdH0uvHMooNXtdGfqYHYcyCs6kG1LEgTgQB+JAHIgDcSCOyL0vEHZYKq0c+qg2h33tfUVl/EUbOwv/2x+9d7I+Uv4DwLHr4oYUcSAOxIE4EAfiQByEcytDrh8Xn9CvFyuHMjYYYzdrRjo5jn3KWGm8bkgRB+JAHIgDcSAOxIE4Ytcdh33G282Xkab4WNmhj5XG6NxKOLfihhRxIA7EgTgQB+JAHIRzK6f6vLvNM/ib9w8FZFk5UpWR8PfZN46cV0If8+PIfA304YYUcSAOxIE4EAfiQByII1bfxbDDMn/lyHkNlJHlYyXblVBGOLfi3IpzK/i2gjgQB+JAHIgDcRDOrfyj9vxg0n8cT69WDmWUnJBuIvQxOQ5lVJwcN6SIA3EgDsSBOBAH4kAcsdAmQthhmbty6KPctHQToYxwbiWcW3FDim8rRLE3wX5b1rByIA7EgThAHIgDcRBJH59j5UAcIA7EgTgQB+JAHIgDcSAOxAHiQByIA3EgDtL4BknZfWOPp2m7AAAAAElFTkSuQmCC">
+<link rel="icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAIAAACyr5FlAAACTElEQVR42u3dsU0EMRBA0bFFRgVkZBRDCQhRG0KUQDFkZFRAvGRER2JWeMZ+L0fC3i/f3noN7TiOgEu6KUAciANxIA7EgTgQB+JAHIgDxIE4EAfiQByIgxquxn6stWbuChl738/KgTgQB+JAHIgDcRBbPOc49/s0Zzn3+ZOVA3EgDsSBOBAH4iC2fs7hnY+o87qGlQNxIA7EgTgQB+JAHIgDxIE4EAfiQBzEolv2jilYORAH4gBxIA7EgTgQB+JAHIgDcSAOEAcxY8v+sjdH70fdH0uvHMooNXtdGfqYHYcyCs6kG1LEgTgQB+JAHIgDcSCOyL0vEHZYKq0c+qg2h33tfUVl/EUbOwv/2x+9d7I+Uv4DwLHr4oYUcSAOxIE4EAfiQByEcytDrh8Xn9CvFyuHMjYYYzdrRjo5jn3KWGm8bkgRB+JAHIgDcSAOxIE4Ytcdh33G282Xkab4WNmhj5XG6NxKOLfihhRxIA7EgTgQB+JAHIRzK6f6vLvNM/ib9w8FZFk5UpWR8PfZN46cV0If8+PIfA304YYUcSAOxIE4EAfiQByII1bfxbDDMn/lyHkNlJHlYyXblVBGOLfi3IpzK/i2gjgQB+JAHIgDcRDOrfyj9vxg0n8cT69WDmWUnJBuIvQxOQ5lVJwcN6SIA3EgDsSBOBAH4kAcsdAmQthhmbty6KPctHQToYxwbiWcW3FDim8rRLE3wX5b1rByIA7EgThAHIgDcRBJH59j5UAcIA7EgTgQB+JAHIgDcSAOxAHiQByIA3EgDtL4BknZfWOPp2m7AAAAAElFTkSuQmCC">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;600;800;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e1116);--card:light-dark(#fff,#161a22);--ink:light-dark(#111,#f1f1ee);--soft:light-dark(#555,#a8acb5);--line:light-dark(#111,#e8e8e4);--faint:light-dark(#e6e6e6,#2a2f3a);--fat:#ffb400;--carb:#0a5cff;--pro:#e6261f;--good:light-dark(#00873f,#3fd486);--warn:light-dark(#9a6a00,#ffc94d);--bad:light-dark(#c81e17,#ff6b63)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Libre Franklin",Helvetica,Arial,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.05;margin:0}
+button,input{font:inherit;font-size:16px}
+button{min-height:44px;border-radius:10px;border:0;padding:0 16px;font-weight:700;cursor:pointer}
+button:focus-visible,input:focus-visible,label:focus-within{outline:3px solid var(--carb);outline-offset:2px}
+.wrap{max-width:620px;margin:0 auto;padding:18px 16px 48px}
+.panel{border:3px solid var(--line);padding:12px 14px;background:var(--card)}
+.thick{border-top:10px solid var(--line)}.mid{border-top:5px solid var(--line)}.thin{border-top:1px solid var(--line)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<style>
+header h1{font-size:44px;font-weight:900;letter-spacing:-.5px}
+header p{margin:6px 0 14px;color:var(--soft)}
+.view{position:relative;aspect-ratio:4/3;overflow:hidden;background:var(--faint);display:grid;place-items:center;margin-top:10px}
+.view video,.view img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.view .frame{position:absolute;inset:8% 14%;border:3px dashed var(--carb);border-radius:8px;pointer-events:none}
+.hint{position:relative;text-align:center;color:var(--soft);padding:0 28px;font-size:15px}
+.btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.btns>*{flex:1 1 150px}
+.pri{background:var(--ink);color:var(--bg)}
+.sec{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 2px var(--line)}
+label.pri{display:grid;place-items:center;min-height:44px;border-radius:10px;font-weight:700;cursor:pointer;position:relative}
+label.pri input{position:absolute;width:1px;height:1px;opacity:0}
+#status{min-height:22px;margin:10px 0 0;color:var(--soft);font-size:15px}
+#status.err{color:var(--bad)}
+</style>
+<header class="panel">
+  <h1>Nutrition Facts reader</h1>
+  <div class="thick"></div>
+  <p>Snap the Nutrition Facts panel on any package. It reads the numbers and draws them as charts.</p>
+  <div class="view" id="view"><div class="hint" id="hint">Tap <b>Take photo</b> and fill the frame with the label.</div></div>
+  <div class="btns">
+    <label class="pri">Take photo<input id="photo" type="file" accept="image/*" capture="environment"></label>
+    <button class="sec" id="liveBtn" hidden>Live camera</button>
+    <button class="pri" id="snapBtn" hidden>Read now</button>
+  </div>
+  <p id="status" role="status"></p>
+</header>
+
+<style>
+.res{margin-top:18px}
+.top{display:flex;justify-content:space-between;align-items:end;gap:10px;flex-wrap:wrap}
+.top h2{font-size:30px;font-weight:900}
+#rName{color:var(--soft);font-size:15px;margin-top:2px}
+.serv{display:flex;align-items:center;gap:8px;margin:10px 0 4px;flex-wrap:wrap}
+.serv b{font-size:15px}
+.step{display:flex;align-items:center;border:2px solid var(--line);border-radius:10px}
+.step button{background:transparent;color:var(--ink);min-width:44px;padding:0;font-size:22px}
+.step output{min-width:56px;text-align:center;font-weight:800;font-size:18px}
+.sub{font-size:14px;color:var(--soft)}
+.cal{display:flex;justify-content:space-between;align-items:baseline;padding:4px 0}
+.cal span{font-size:26px;font-weight:900}
+.cal strong{font-size:56px;font-weight:900;line-height:1}
+.sample{font-size:13px;color:var(--soft);margin:8px 0 0}
+</style>
+<section class="res panel" id="res" aria-live="polite">
+  <div class="top"><div><h2>Your label</h2><div id="rName"></div></div></div>
+  <div class="thin"></div>
+  <div class="serv">
+    <b>Servings you eat</b>
+    <div class="step"><button id="minus" aria-label="Fewer servings">−</button><output id="servOut">1</output><button id="plus" aria-label="More servings">+</button></div>
+    <span class="sub" id="servSize"></span>
+  </div>
+  <div class="thick"></div>
+  <div class="cal"><span>Calories</span><strong id="rCal">0</strong></div>
+  <div class="mid"></div>
+  <p class="sample" id="sampleNote">Sample label shown. Take a photo to read your own.</p>
+</section>
+
+<style>
+.card{margin-top:18px}
+.card h3{font-size:22px;font-weight:900}
+.card .lede{margin:4px 0 10px;color:var(--soft);font-size:15px}
+.donut{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:center}
+@media(max-width:420px){.donut{grid-template-columns:minmax(0,1fr)}}
+.donut svg{width:100%;max-width:240px;justify-self:center}
+.donut svg path{transition:d .5s}
+.legend{list-style:none;margin:0;padding:0}
+.legend li{display:grid;grid-template-columns:16px minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--faint)}
+.legend i{width:16px;height:16px;border-radius:4px}
+.legend b{font-size:20px}
+.legend small{display:block;color:var(--soft);font-size:13px}
+</style>
+<section class="card panel">
+  <h3>Where the calories come from</h3>
+  <div class="thin"></div>
+  <p class="lede" id="donutLede">Fat has 9 calories per gram, carbs and protein 4 each.</p>
+  <div class="donut"><svg id="donut" viewBox="0 0 200 200" role="img" aria-label="Calories by fat, carbs and protein"></svg><ul class="legend" id="legend"></ul></div>
+</section>
+
+<style>
+.dv{display:grid;gap:10px}
+.bar{display:grid;grid-template-columns:minmax(0,7.5em) minmax(0,1fr) 3.4em;gap:8px;align-items:center;font-size:15px}
+.bar .n small{display:block;color:var(--soft);font-size:13px}
+.track{position:relative;height:22px;background:var(--faint);border-radius:5px;overflow:hidden}
+.track i{position:absolute;inset:0 auto 0 0;border-radius:5px;transition:width .5s}
+.track::after{content:"";position:absolute;top:0;bottom:0;left:calc(100% / 1.5);border-left:2px dashed var(--soft)}
+.bar .p{font-weight:800;text-align:end}
+.key{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:12px;font-size:13px;color:var(--soft)}
+.key span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;background:var(--c)}
+.dvhead{font-weight:800;font-size:15px;margin:14px 0 6px}
+</style>
+<section class="card panel">
+  <h3>% Daily Value</h3>
+  <div class="thin"></div>
+  <p class="lede">Bars run to 150%. The dashed line is 100% of a day. 5% or less is low, 20% or more is high. Percentages come from the label when it prints them.</p>
+  <div class="dvhead">Get less of these</div>
+  <div class="dv" id="dvLimit"></div>
+  <div class="dvhead">Get enough of these</div>
+  <div class="dv" id="dvGet"></div>
+  <div class="key"><span style="--c:var(--good)">Good amount</span><span style="--c:var(--warn)">In between</span><span style="--c:var(--bad)">High, watch it</span><span style="--c:var(--soft)">Low</span></div>
+</section>
+
+<style>
+.split{margin-top:6px}
+.split h4{margin:12px 0 6px;font-size:16px}
+.stack{display:flex;height:34px;border-radius:7px;overflow:hidden;background:var(--faint)}
+.stack i{display:grid;place-items:center;color:#fff;font-size:13px;font-weight:800;font-style:normal;transition:flex-grow .5s;white-space:nowrap;overflow:hidden}
+.sl{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:6px;font-size:13px;color:var(--soft)}
+.sl span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;background:var(--c)}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:14px}
+.fact{border:2px solid var(--line);border-radius:10px;padding:10px 12px}
+.fact b{display:block;font-size:26px;font-weight:900}
+.fact span{font-size:13px;color:var(--soft)}
+</style>
+<style>
+.rings{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:14px 10px;margin-top:6px}
+.ring{text-align:center;font-size:14px}
+.ring svg{width:84px;height:84px;display:block;margin:0 auto 4px}
+.ring svg circle{fill:none;stroke-width:9}
+.ring .arc{transition:stroke-dasharray .5s;stroke-linecap:round}
+.ring b{display:block;font-weight:800;line-height:1.2}
+.ring small{color:var(--soft);font-size:13px}
+.best{margin:12px 0 0;font-size:15px}
+.best b{color:var(--good)}
+</style>
+<section class="card panel">
+  <h3>Vitamins &amp; minerals</h3>
+  <div class="thin"></div>
+  <p class="lede">Each ring fills to 100% of a day. Every label lists vitamin D, calcium, iron and potassium; others show up when the package prints them.</p>
+  <div class="rings" id="rings"></div>
+  <p class="best" id="best"></p>
+</section>
+
+<section class="card panel">
+  <h3>What's inside the fat and carbs</h3>
+  <div class="thin"></div>
+  <div class="split" id="split"></div>
+  <div class="facts" id="facts"></div>
+</section>
+
+<style>
+.edit summary{cursor:pointer;font-weight:800;font-size:18px;min-height:44px;display:flex;align-items:center}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-top:8px}
+.grid label{display:grid;gap:3px;font-size:13px;color:var(--soft)}
+.grid input{min-height:44px;border:2px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);padding:0 10px;width:100%}
+.read{font-size:13px;color:var(--soft);margin:10px 0 0}
+</style>
+<section class="card panel edit">
+  <details id="editBox">
+    <summary>Check or type the numbers</summary>
+    <p class="read">Fix anything the photo misread, or type a label in by hand. Charts update as you type. Amounts are per one serving.</p>
+    <div class="grid" id="grid"></div>
+    <div class="grid" id="xgrid"></div>
+  </details>
+</section>
+
+<style>
+.hist{margin-top:18px}
+.hist h3{font-size:20px;font-weight:900}
+.hist ul{list-style:none;margin:6px 0 0;padding:0}
+.hist li button{width:100%;display:flex;justify-content:space-between;gap:10px;background:transparent;color:var(--ink);border-top:1px solid var(--faint);border-radius:0;padding:10px 0;font-weight:600;text-align:start}
+.hist li span:last-child{color:var(--soft);font-weight:400}
+.foot{font-size:13px;color:var(--soft);margin-top:18px}
+</style>
+<section class="hist" id="hist" hidden><h3>Recent labels</h3><ul id="histList"></ul></section>
+<p class="foot">% Daily Values use the FDA's 2,000-calorie reference amounts. Your own needs may differ.</p>
+</div>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const status = (t, err) => { $('status').textContent = t || ''; $('status').className = err ? 'err' : ''; };
+
+// key, label, unit, FDA daily value (2,000 kcal), group: limit | get | none
+const F = [
+  ['calories','Calories','',0,'none'],
+  ['fat','Total fat','g',78,'limit'],
+  ['satFat','Saturated fat','g',20,'limit'],
+  ['transFat','Trans fat','g',0,'none'],
+  ['cholesterol','Cholesterol','mg',300,'limit'],
+  ['sodium','Sodium','mg',2300,'limit'],
+  ['carbs','Total carbs','g',275,'none'],
+  ['fiber','Dietary fiber','g',28,'get'],
+  ['sugars','Total sugars','g',0,'none'],
+  ['addedSugars','Added sugars','g',50,'limit'],
+  ['protein','Protein','g',50,'get'],
+  ['vitaminD','Vitamin D','mcg',20,'vm'],
+  ['calcium','Calcium','mg',1300,'vm'],
+  ['iron','Iron','mg',18,'vm'],
+  ['potassium','Potassium','mg',4700,'vm']
+];
+const SAMPLE = { name:'Granola bar', servingSize:'1 bar (40g)', calories:190, fat:7, satFat:2.5, transFat:0, cholesterol:0, sodium:140, carbs:29, fiber:3, sugars:12, addedSugars:10, protein:4, vitaminD:0, calcium:20, iron:1.1, potassium:120 };
+
+let label = { ...SAMPLE }, servings = 1, isSample = true;
+
+// edit form
+$('grid').innerHTML = [['name','Food name','text'],['servingSize','Serving size','text']].map(([k,l]) =>
+  `<label>${l}<input id="f_${k}" autocomplete="off"></label>`).join('') +
+  F.map(([k,l,u]) => `<label>${l}${u ? ' (' + u + ')' : ''}<input id="f_${k}" inputmode="decimal" autocomplete="off"></label>`).join('');
+// FDA daily values (2,000 kcal) for vitamins and minerals labels may list voluntarily
+const XDV = {'vitamin a':[900,'mcg'],'vitamin c':[90,'mg'],'vitamin e':[15,'mg'],'vitamin k':[120,'mcg'],'thiamin':[1.2,'mg'],'riboflavin':[1.3,'mg'],'niacin':[16,'mg'],'vitamin b6':[1.7,'mg'],'folate':[400,'mcg'],'vitamin b12':[2.4,'mcg'],'biotin':[30,'mcg'],'pantothenic acid':[5,'mg'],'phosphorus':[1250,'mg'],'iodine':[150,'mcg'],'magnesium':[420,'mg'],'zinc':[11,'mg'],'selenium':[55,'mcg'],'copper':[0.9,'mg'],'manganese':[2.3,'mg'],'chromium':[35,'mcg'],'molybdenum':[45,'mcg'],'chloride':[2300,'mg'],'choline':[550,'mg']};
+const xKey = n => String(n || '').toLowerCase().replace(/\(.*?\)/g,'').replace(/vitamin\s*/,'vitamin ').replace(/folic acid/,'folate').trim();
+function fillForm() {
+  const xs = label.extra || [];
+  $('xgrid').innerHTML = xs.map((x, i) => `<label>${esc(x.name)} (${esc(x.unit || '')})<input id="x_${i}" inputmode="decimal" autocomplete="off"></label>`).join('');
+  xs.forEach((x, i) => $('x_' + i).value = x.amount ?? '');
+  $('f_name').value = label.name || ''; $('f_servingSize').value = label.servingSize || '';
+  F.forEach(([k]) => $('f_' + k).value = label[k] ?? '');
+}
+$('xgrid').addEventListener('input', e => {
+  const x = (label.extra || [])[+e.target.id.slice(2)]; if (!x) return;
+  const n = parseFloat(e.target.value); x.amount = isFinite(n) ? n : null; x.dv = null;
+  isSample = false; draw(); saveSoon();
+});
+$('grid').addEventListener('input', e => {
+  const k = e.target.id.slice(2);
+  if (k === 'name' || k === 'servingSize') label[k] = e.target.value;
+  else { const n = parseFloat(e.target.value); label[k] = isFinite(n) ? n : null; if (label.dv) delete label.dv[k]; }
+  isSample = false; draw(); saveSoon();
+});
+
+const num = k => (+label[k] || 0) * servings;
+const fmt = (v, u) => (v >= 100 || u === '' ? Math.round(v) : Math.round(v * 10) / 10) + (u ? (u === 'mcg' ? ' mcg' : u) : '');
+
+function arc(cx, cy, r, a0, a1) {
+  const p = a => [cx + r * Math.sin(a), cy - r * Math.cos(a)];
+  const [x0,y0] = p(a0), [x1,y1] = p(a1);
+  return `M${x0.toFixed(2)} ${y0.toFixed(2)}A${r} ${r} 0 ${a1 - a0 > Math.PI ? 1 : 0} 1 ${x1.toFixed(2)} ${y1.toFixed(2)}`;
+}
+
+function draw() {
+  $('servOut').textContent = servings % 1 ? servings.toFixed(1) : servings;
+  $('servSize').textContent = label.servingSize ? 'Serving: ' + label.servingSize : '';
+  $('rName').textContent = label.name || '';
+  $('sampleNote').hidden = !isSample;
+  const fatC = num('fat') * 9, carbC = num('carbs') * 4, proC = num('protein') * 4, macro = fatC + carbC + proC;
+  $('rCal').textContent = Math.round(label.calories != null ? num('calories') : macro);
+
+  // donut
+  const parts = [['Fat',fatC,'--fat',num('fat')],['Carbs',carbC,'--carb',num('carbs')],['Protein',proC,'--pro',num('protein')]];
+  let a = 0, svg = `<circle cx="100" cy="100" r="74" fill="none" stroke="var(--faint)" stroke-width="34"/>`;
+  if (macro > 0) parts.forEach(([,c,col]) => {
+    const s = c / macro * Math.PI * 2; if (s <= 0) return;
+    const e = a + Math.min(s, Math.PI * 2 - .0001);
+    svg += `<path d="${arc(100,100,74,a,e)}" fill="none" stroke="var(${col})" stroke-width="34"/>`; a += s;
+  });
+  const top = parts.slice().sort((x,y) => y[1] - x[1])[0];
+  svg += `<text x="100" y="96" text-anchor="middle" font-size="30" font-weight="900" fill="var(--ink)">${macro ? Math.round(top[1] / macro * 100) + '%' : '—'}</text>
+    <text x="100" y="120" text-anchor="middle" font-size="14" fill="var(--soft)">${macro ? 'from ' + top[0].toLowerCase() : 'no data'}</text>`;
+  $('donut').innerHTML = svg;
+  $('legend').innerHTML = parts.map(([n,c,col,g]) => `<li><i style="background:var(${col})"></i><span>${n}<small>${fmt(g,'g')} · ${Math.round(c)} cal</small></span><b>${macro ? Math.round(c / macro * 100) : 0}%</b></li>`).join('');
+  $('donutLede').textContent = macro ? `Most of the calories come from ${top[0].toLowerCase()}. Fat has 9 calories per gram, carbs and protein 4 each.` : 'Add fat, carbs and protein to see the split.';
+
+  // % DV bars
+  const bar = ([k,l,u,dv,g]) => {
+    const v = num(k), printed = label.dv && isFinite(+label.dv[k]) && label.dv[k] !== null ? +label.dv[k] * servings : null;
+    const p = printed != null ? printed : dv ? v / dv * 100 : 0;
+    const col = p <= 5 ? '--soft' : g === 'limit' ? (p >= 20 ? '--bad' : '--warn') : (p >= 20 ? '--good' : '--warn');
+    return `<div class="bar"><span class="n">${l}<small>${fmt(v,u)}</small></span><div class="track"><i style="width:${Math.min(p,150) / 1.5}%;background:var(${col})"></i></div><span class="p">${Math.round(p)}%</span></div>`;
+  };
+  $('dvLimit').innerHTML = F.filter(f => f[4] === 'limit').map(bar).join('');
+  $('dvGet').innerHTML = F.filter(f => f[4] === 'get').map(bar).join('');
+
+  // vitamin & mineral rings
+  const vm = F.filter(f => f[4] === 'vm').map(([k,l,u,dv]) => {
+    const pr = label.dv && label.dv[k] != null && isFinite(+label.dv[k]) ? +label.dv[k] : null;
+    return { name: l, amt: num(k), unit: u, p: pr != null ? pr * servings : num(k) / dv * 100 };
+  }).concat((label.extra || []).map(x => {
+    const ref = XDV[xKey(x.name)];
+    const p = x.dv != null && isFinite(+x.dv) ? +x.dv * servings : ref && x.amount != null && (!x.unit || x.unit === ref[1]) ? x.amount * servings / ref[0] * 100 : null;
+    return { name: x.name, amt: (+x.amount || 0) * servings, unit: x.unit || '', p };
+  }));
+  const C = 2 * Math.PI * 36;
+  $('rings').innerHTML = vm.map(r => {
+    const p = r.p == null ? 0 : r.p, col = p <= 5 ? '--soft' : p >= 20 ? '--good' : '--warn';
+    return `<div class="ring"><svg viewBox="0 0 84 84" role="img" aria-label="${esc(r.name)} ${Math.round(p)} percent"><circle cx="42" cy="42" r="36" stroke="var(--faint)"/><circle class="arc" cx="42" cy="42" r="36" stroke="var(${col})" stroke-dasharray="${(Math.min(p,100) / 100 * C).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 42 42)"/><text x="42" y="48" text-anchor="middle" font-size="18" font-weight="800" fill="var(--ink)">${r.p == null ? '—' : Math.round(p) + '%'}</text></svg><b>${esc(r.name)}</b><small>${esc(fmt(r.amt, r.unit))}</small></div>`;
+  }).join('');
+  const good = vm.filter(r => r.p >= 20).sort((a,b) => b.p - a.p).map(r => r.name);
+  $('best').innerHTML = good.length ? 'Good source of <b>' + esc(good.join(', ')) + '</b>.' : 'No vitamin or mineral reaches 20% of a day in this amount.';
+
+  // stacked splits
+  const fat = num('fat'), sat = Math.min(num('satFat'), fat), trans = Math.min(num('transFat'), fat - sat), oth = Math.max(fat - sat - trans, 0);
+  const carb = num('carbs'), fib = Math.min(num('fiber'), carb), sug = Math.min(num('sugars'), carb - fib), add = Math.min(num('addedSugars'), sug), nat = sug - add, starch = Math.max(carb - fib - sug, 0);
+  const stack = (title, total, segs) => `<h4>${title} · ${fmt(total,'g')}</h4><div class="stack" role="img" aria-label="${esc(title)}">${
+    total > 0 ? segs.filter(s => s[1] > 0).map(([n,v,c]) => `<i style="flex-grow:${v};background:${c}" title="${n}">${v / total > .14 ? fmt(v,'g') : ''}</i>`).join('') : ''}</div>
+    <div class="sl">${segs.map(([n,v,c]) => `<span style="--c:${c}">${n} ${fmt(v,'g')}</span>`).join('')}</div>`;
+  $('split').innerHTML =
+    stack('Fat', fat, [['Saturated',sat,'#b36b00'],['Trans',trans,'#e6261f'],['Other fats',oth,'#ffb400']]) +
+    stack('Carbs', carb, [['Fiber',fib,'#00a05a'],['Added sugar',add,'#e6261f'],['Other sugar',nat,'#ff7a59'],['Starch & other',starch,'#0a5cff']]);
+
+  const tsp = num('addedSugars') / 4.2;
+  $('facts').innerHTML = [
+    [tsp ? (Math.round(tsp * 10) / 10) + ' tsp' : '0 tsp', 'of added sugar'],
+    [macro ? Math.round(proC / Math.max(+$('rCal').textContent, 1) * 100) + '%' : '—', 'of calories from protein'],
+    [fmt(num('sodium'),'mg'), 'sodium, about ' + Math.round(num('sodium') / 2300 * 100) + '% of a day']
+  ].map(([b,s]) => `<div class="fact"><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join('');
+}
+
+$('minus').addEventListener('click', () => { servings = Math.max(.5, servings - .5); draw(); });
+$('plus').addEventListener('click', () => { servings = Math.min(10, servings + .5); draw(); });
+
+// ---- recent labels (this browser only) ----
+const KEY = 'nutrition-reader-history';
+const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch { return []; } };
+function remember() {
+  if (isSample) return;
+  const id = x => [x.name || '', x.calories, x.servingSize || ''].join('|');
+  let h = load().filter(x => id(x) !== id(label));
+  h.unshift({ ...label, at: Date.now() }); h = h.slice(0, 8);
+  try { localStorage.setItem(KEY, JSON.stringify(h)); } catch {}
+  drawHist();
+}
+let t; const saveSoon = () => { clearTimeout(t); t = setTimeout(remember, 1200); };
+function drawHist() {
+  const h = load();
+  $('hist').hidden = !h.length;
+  $('histList').innerHTML = h.map((x, i) => `<li><button data-i="${i}"><span>${esc(x.name || 'Untitled food')}</span><span>${esc(Math.round(+x.calories || 0))} cal</span></button></li>`).join('');
+}
+$('histList').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const x = load()[+b.dataset.i]; if (!x) return;
+  label = { ...x }; delete label.at; servings = 1; isSample = false; fillForm(); draw();
+  $('res').scrollIntoView({ behavior: 'smooth' });
+});
+
+// ---- reading a photo (same approach as the egg carton reader) ----
+let sample = null, imagesOk = false;
+function shrink(src) {
+  return new Promise((res, rej) => {
+    const img = new Image();
+    img.onload = () => {
+      const s = Math.min(1, 2000 / Math.max(img.width, img.height));
+      const c = document.createElement('canvas'); c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      c.toBlob(b => b ? res(b) : rej(new Error('no image')), 'image/jpeg', 0.9);
+    };
+    img.onerror = () => rej(new Error('That picture could not be opened.'));
+    img.src = src;
+  });
+}
+
+const PROMPT = `This photo shows a food package's Nutrition Facts label (US style, or similar). Read the numbers for ONE serving exactly as printed. Use the amount (grams, mg, mcg), not the % Daily Value, for each nutrient. If only a % DV is printed for a vitamin or mineral, convert it using these daily values: vitamin D 20 mcg, calcium 1300 mg, iron 18 mg, potassium 4700 mg. Use null for anything not on the label or not readable. "<1g" means 0.5. Do not guess digits you cannot see. If there is a dual column, use the "per serving" column.
+Reply with JSON only:
+{"found": true if a Nutrition Facts label is visible, "name": "food name if visible on the package, else null", "servingSize": "e.g. 2/3 cup (55g)", "servingsPerContainer": number or null, "calories": number, "fat": g, "satFat": g, "transFat": g, "cholesterol": mg, "sodium": mg, "carbs": g, "fiber": g, "sugars": g, "addedSugars": g, "protein": g, "vitaminD": mcg, "calcium": mg, "iron": mg, "potassium": mg, "dv": {the % Daily Value printed beside each nutrient, as a number without %, keyed like the fields above: "fat", "satFat", "cholesterol", "sodium", "carbs", "fiber", "addedSugars", "protein", "vitaminD", "calcium", "iron", "potassium"; null where none is printed}}
+Also add "extra": a list of any OTHER vitamins or minerals printed (vitamin A, vitamin C, thiamin, zinc, etc., not the four above), each {"name": "Vitamin C", "amount": number or null, "unit": "mg" | "mcg" | "g", "dv": printed % as a number or null}; [] if none.
+The label may sit on a colored or red package background; read only the white Nutrition Facts panel.`;
+
+async function readImage(blob, url) {
+  showPreview(url);
+  const onDevice = !sample || !imagesOk;
+  status(onDevice ? 'Reading the label on this phone\u2026' : 'Reading the label\u2026');
+  try {
+    const j = (onDevice ? await ocrLocal(blob) : await sample.json(PROMPT, { images: [blob], modelTier: 'default' })) || {};
+    if (!j.found || j.calories == null) { status('I couldn\u2019t find a Nutrition Facts panel. Try again closer, flat and well lit, or type the numbers below.', true); return; }
+    const next = { name: typeof j.name === 'string' ? j.name : '', servingSize: typeof j.servingSize === 'string' ? j.servingSize : '' };
+    F.forEach(([k]) => { const n = parseFloat(j[k]); next[k] = isFinite(n) ? n : null; });
+    next.extra = Array.isArray(j.extra) ? j.extra.filter(x => x && typeof x.name === 'string').slice(0, 24).map(x => { const a = parseFloat(x.amount), d = parseFloat(x.dv); return { name: x.name.slice(0, 40), amount: isFinite(a) ? a : null, unit: typeof x.unit === 'string' ? x.unit.slice(0, 5) : '', dv: isFinite(d) ? d : null }; }) : [];
+    next.dv = {};
+    if (j.dv && typeof j.dv === 'object') F.forEach(([k]) => { const n = parseFloat(j.dv[k]); if (isFinite(n)) next.dv[k] = n; });
+    if (!next.name) next.name = (next.servingSize ? next.servingSize + ' · ' : '') + Math.round(next.calories || 0) + ' cal';
+    label = next; servings = 1; isSample = false;
+    fillForm(); draw(); remember();
+    status(onDevice ? 'Done. On-device reading can slip on a digit, so check the numbers below.' : 'Done. Check the numbers below if anything looks off.');
+    if (onDevice) $('editBox').open = true;
+    $('res').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  } catch (e) {
+    if (e && e.code === 'not_granted') status('Reading was not allowed. Type the numbers below instead.', true);
+    else if (e && e.code === 'rate_limited') status('Too many reads just now. Wait a minute, or type the numbers below.', true);
+    else if (e && e.code === 'ocr_load') status('The on-phone reader needs internet the first time it loads. Connect and try again, or type the numbers below.', true);
+    else status('Couldn\u2019t read that photo. Try again or type the numbers below.', true);
+  }
+}
+
+// ---- on-device reading, used when the page runs outside claude.ai ----
+let worker = null;
+function loadScript(src) {
+  return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = rej; document.head.append(s); });
+}
+async function getWorker() {
+  if (worker) return worker;
+  try {
+    if (!window.Tesseract) await loadScript('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js');
+    worker = await Tesseract.createWorker('eng', 1, { logger: m => {
+      if (m.status === 'recognizing text') status('Reading the label on this phone\u2026 ' + Math.round(m.progress * 100) + '%');
+      else if (/load/.test(m.status)) status('Getting the on-phone reader ready (first time only)\u2026');
+    } });
+    return worker;
+  } catch (e) { worker = null; throw { code: 'ocr_load' }; }
+}
+function grayCanvas(blob) {
+  return new Promise((res, rej) => {
+    const img = new Image();
+    img.onload = () => {
+      const s = Math.min(2.2, 2400 / Math.max(img.width, img.height));
+      const c = document.createElement('canvas'); c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
+      const x = c.getContext('2d'); x.filter = 'grayscale(1) contrast(1.6)'; x.drawImage(img, 0, 0, c.width, c.height);
+      res(c);
+    };
+    img.onerror = rej; img.src = URL.createObjectURL(blob);
+  });
+}
+const OCR_KEYS = [
+  ['satFat', /sat\w*\s*fat/], ['transFat', /trans\s*fat/], ['fat', /total\s*fat/], ['cholesterol', /chol/],
+  ['sodium', /sod[il1]um/], ['carbs', /total\s*carb/], ['fiber', /fib(er|re)/], ['addedSugars', /added\s*sugar/],
+  ['sugars', /sugar/], ['protein', /prote/], ['vitaminD', /vit\w*\s*d\b/], ['calcium', /calc/], ['iron', /\biron|^lron/],
+  ['potassium', /potas/]
+];
+function parseLabel(text) {
+  const j = { found: false, dv: {}, extra: [] };
+  const flat = text.replace(/\s+/g, ' ');
+  const cal = flat.match(/calories\D{0,25}?(\d{1,4})\b/i);
+  if (cal) { j.calories = +cal[1]; j.found = true; }
+  const ss = text.match(/serving\s*size\s*([^\n]{2,40})/i);
+  if (ss) j.servingSize = ss[1].trim();
+  const ref = Object.fromEntries(F.map(f => [f[0], f[3]]));
+  for (let line of text.split('\n')) {
+    const low = line.toLowerCase();
+    const hit = OCR_KEYS.find(([, re]) => re.test(low)); if (!hit) continue;
+    const k = hit[0]; if (j[k] != null) continue;
+    line = line.replace(/\b[oO](?=\s*(mcg|mg|g)\b)/g, '0').replace(/<\s*1\s*g/, '0.5g').replace(/([a-z])[tlI|!](\d)/g, '$1 1$2');
+    let dv = null;
+    const pm = line.match(/(\d{1,3})\s*%\s*$/) || line.match(/(\d{1,3})\s*%/);
+    if (pm) { dv = +pm[1]; line = line.replace(pm[0], ' '); }
+    const um = line.match(/(\d+(?:[.,]\d+)?)\s*(mcg|mg|g)\b/i);
+    const nm = um ? [um[0], um[1].replace(',', '.')] : line.match(/(\d+(?:\.\d+)?)/);
+    let amt = nm ? +nm[1] : null;
+    // a "g" read as "9" turns 13g into 139: if the printed % agrees better without it, drop that digit
+    if (nm && /^\d+9$/.test(nm[1]) && dv != null && ref[k] && k !== 'protein') {
+      const cut = +nm[1].slice(0, -1);
+      if (Math.abs(cut / ref[k] * 100 - dv) < Math.abs(amt / ref[k] * 100 - dv)) amt = cut;
+    }
+    if (amt != null) { j[k] = amt; j.found = true; }
+    if (dv != null) j.dv[k] = dv;
+  }
+  if (j.calories == null) {
+    // big calorie number often lands on its own line, away from the word
+    const top = text.split(/total\s*fat/i)[0].split('\n').map(l => l.trim()).filter(l => /^\d{2,4}$/.test(l)).map(Number);
+    const est = (j.fat || 0) * 9 + (j.carbs || 0) * 4 + (j.protein || 0) * 4;
+    if (top.length) j.calories = est ? top.sort((a, b) => Math.abs(a - est) - Math.abs(b - est))[0] : top[0];
+    else if (est) j.calories = Math.round(est / 10) * 10;
+    if (j.calories != null) j.found = true;
+  }
+  return j;
+}
+async function ocrLocal(blob) {
+  const w = await getWorker();
+  const { data } = await w.recognize(await grayCanvas(blob));
+  return parseLabel(data.text || '');
+}
+function showPreview(url) {
+  stopLive();
+  const v = $('view'); v.querySelectorAll('img,video,.frame').forEach(n => n.remove()); $('hint').hidden = true;
+  const img = document.createElement('img'); img.alt = 'Your photo of the label'; img.src = url; v.append(img);
+}
+$('photo').addEventListener('change', async e => {
+  const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f) return;
+  const url = URL.createObjectURL(f);
+  try { readImage(await shrink(url), url); } catch (err) { status(err.message, true); }
+});
+
+// ---- live camera, where the view allows it ----
+let stream = null, video = null;
+function stopLive() {
+  if (stream) stream.getTracks().forEach(x => x.stop());
+  stream = null; video = null; $('snapBtn').hidden = true; $('liveBtn').textContent = 'Live camera';
+}
+$('liveBtn').addEventListener('click', async () => {
+  if (stream) { stopLive(); return; }
+  try { stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1920 } }, audio: false }); }
+  catch { stream = null; $('liveBtn').hidden = true; status('The live camera isn\u2019t available here. Use Take photo instead.', true); return; }
+  const v = $('view'); v.querySelectorAll('img,video,.frame').forEach(n => n.remove()); $('hint').hidden = true;
+  video = document.createElement('video'); video.playsInline = true; video.muted = true; video.srcObject = stream;
+  const fr = document.createElement('div'); fr.className = 'frame';
+  v.append(video, fr); video.play().catch(() => {});
+  $('snapBtn').hidden = false; $('liveBtn').textContent = 'Stop camera';
+  status('Fit the label inside the box, then tap Read now.');
+});
+$('snapBtn').addEventListener('click', () => {
+  if (!video || !video.videoWidth) return;
+  const c = document.createElement('canvas'); c.width = video.videoWidth; c.height = video.videoHeight;
+  c.getContext('2d').drawImage(video, 0, 0);
+  c.toBlob(b => { if (b) readImage(b, URL.createObjectURL(b)); }, 'image/jpeg', 0.9);
+});
+
+const start = d => {
+  if (d && d.label) { label = d.label; servings = d.servings || 1; isSample = !!d.isSample; }
+  fillForm(); draw(); drawHist();
+};
+const hot = window.claude?.hot;
+hot?.snapshot?.(() => ({ label, servings, isSample }));
+hot?.ready ? hot.ready(start) : start(hot?.data ?? {});
+
+(async () => {
+  try {
+    sample = await window.claude?.use?.('sample');
+    if (sample) { const lim = await sample.limits(); imagesOk = !!(lim && lim.images); }
+  } catch { sample = null; }
+  if (!sample || !imagesOk) $('hint').innerHTML = 'Tap <b>Take photo</b> and fill the frame with the label. It\u2019s read right on this phone.';
+  if (navigator.mediaDevices?.getUserMedia) $('liveBtn').hidden = false;
+})();
+}
+</script>
+</body>
+</html>
