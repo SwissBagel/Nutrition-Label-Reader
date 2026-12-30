@@ -453,7 +453,7 @@ async function readImage(blob, url) {
     if (!next.name) next.name = (next.servingSize ? next.servingSize + ' · ' : '') + Math.round(next.calories || 0) + ' cal';
     label = next; servings = 1; isSample = false;
     fillForm(); draw(); remember();
-    status(onDevice ? 'Done. On-device reading can slip on a digit, so check the numbers below.' : 'Done. Check the numbers below if anything looks off.');
+    status(onDevice ? (j.calFixed ? 'Done. The calorie number didn\u2019t fit the fat, carbs and protein, so I used ' + Math.round(next.calories) + '. Please check it and the numbers below.' : 'Done. On-device reading can slip on a digit, so check the numbers below.') : 'Done. Check the numbers below if anything looks off.');
     if (onDevice) $('editBox').open = true;
     $('res').scrollIntoView({ behavior: 'smooth', block: 'start' });
   } catch (e) {
@@ -498,13 +498,18 @@ const OCR_KEYS = [
   ['sugars', /sugar/], ['protein', /prote/], ['vitaminD', /vit\w*\s*d\b/], ['calcium', /calc/], ['iron', /\biron|^lron/],
   ['potassium', /potas/]
 ];
+const GRAMS = ['fat','satFat','transFat','carbs','fiber','sugars','addedSugars','protein'];
 function parseLabel(text) {
   const j = { found: false, dv: {}, extra: [] };
   const flat = text.replace(/\s+/g, ' ');
   const cal = flat.match(/calories\D{0,25}?(\d{1,4})\b/i);
   if (cal) { j.calories = +cal[1]; j.found = true; }
   const ss = text.match(/serving\s*size\s*([^\n]{2,40})/i);
-  if (ss) j.servingSize = ss[1].trim();
+  if (ss) {
+    let v = ss[1].replace(/\((\d+(?:\.\d+)?)9\)/, '($1g)').trim();
+    const m = v.match(/^[^()]*\([^)]*\)/);
+    j.servingSize = (m ? m[0] : v.replace(/[^\w)%]+$/, '')).trim();
+  }
   const ref = Object.fromEntries(F.map(f => [f[0], f[3]]));
   for (let line of text.split('\n')) {
     const low = line.toLowerCase();
@@ -517,6 +522,12 @@ function parseLabel(text) {
     const um = line.match(/(\d+(?:[.,]\d+)?)\s*(mcg|mg|g)\b/i);
     const nm = um ? [um[0], um[1].replace(',', '.')] : line.match(/(\d+(?:\.\d+)?)/);
     let amt = nm ? +nm[1] : null;
+    // no unit found and the number ends in 9: that 9 is almost always the "g" (3.59 = 3.5g, 09 = 0g)
+    if (nm && !um && GRAMS.includes(k) && /9$/.test(nm[1]) && nm[1].length > 1) {
+      const cut = parseFloat(nm[1].slice(0, -1).replace(/\.$/, '')) || 0;
+      if (dv != null && ref[k] && k !== 'protein') { if (Math.abs(cut / ref[k] * 100 - dv) <= Math.abs(amt / ref[k] * 100 - dv)) amt = cut; }
+      else amt = cut;
+    }
     // a "g" read as "9" turns 13g into 139: if the printed % agrees better without it, drop that digit
     if (nm && /^\d+9$/.test(nm[1]) && dv != null && ref[k] && k !== 'protein') {
       const cut = +nm[1].slice(0, -1);
@@ -532,6 +543,14 @@ function parseLabel(text) {
     if (top.length) j.calories = est ? top.sort((a, b) => Math.abs(a - est) - Math.abs(b - est))[0] : top[0];
     else if (est) j.calories = Math.round(est / 10) * 10;
     if (j.calories != null) j.found = true;
+  }
+  // calories must roughly agree with fat x 9 + carbs x 4 + protein x 4; if not, pick the label number that does
+  const est = (j.fat || 0) * 9 + (j.carbs || 0) * 4 + (j.protein || 0) * 4;
+  const off = c => Math.abs(c - est) > Math.max(40, est * 0.3);
+  if (est > 0 && (j.calories == null || off(j.calories))) {
+    const cands = (text.split(/total\s*fat/i)[0].match(/\b\d{2,4}\b/g) || []).map(Number).filter(n => !off(n));
+    j.calories = cands.length ? cands.sort((a, b) => Math.abs(a - est) - Math.abs(b - est))[0] : Math.round(est / 10) * 10;
+    j.calFixed = true; j.found = true;
   }
   return j;
 }
