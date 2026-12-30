@@ -212,17 +212,25 @@ label.pri input{position:absolute;width:1px;height:1px;opacity:0}
 <section class="card panel setup" id="hkSetup">
   <details id="setupBox">
     <summary>Set up Apple Health logging (one time)</summary>
-    <p class="read">The button sends this serving's numbers to a shortcut, and the shortcut saves them in the Health app. You build the shortcut once in Apple's free Shortcuts app; it takes about 10 minutes.</p>
+    <p class="read">The button sends this serving's numbers to a shortcut, and the shortcut saves them in the Health app. You build the shortcut once in Apple's free Shortcuts app: four actions, a few minutes.</p>
     <ol>
       <li>Open <b>Shortcuts</b>, tap <b>+</b>, and name the shortcut exactly <code>Log Nutrition</code>. <span class="copyrow"><button type="button" data-copy="Log Nutrition">Copy name</button></span></li>
-      <li>Tap the <b>ⓘ</b> (shortcut details) and turn on <b>Show in Share Sheet</b>, so it can receive text. Under it, set the input type to <b>Text</b> only.</li>
-      <li>Add the action <b>Get Dictionary from Input</b>. Its input should read <b>Shortcut Input</b>.</li>
-      <li>For each row below, add two actions: <b>Get Dictionary Value</b> (Get <b>Value</b> for the key on the left in <b>Dictionary</b>), then <b>Log Health Sample</b> with the type in the middle, <b>Value</b> set to the Dictionary Value (tap <b>Sample Value</b>, then pick it from the bar above the keyboard), and the unit on the right. The unit starts as <b>oz</b> — tap it and change it every time. Do the first four at least; the rest are optional.
-        <ul class="map" id="hkMap"></ul>
-      </li>
-      <li>Run it once from this app. iPhone asks to let Shortcuts write to Health: allow every type. To skip the pop-up later, turn off <b>Show When Run</b> in the shortcut's details.</li>
+      <li>Tap the <b>ⓘ</b> (shortcut details) and turn on <b>Show in Share Sheet</b>, so it can receive text. Set the input type to <b>Text</b> only.</li>
+      <li>Add <b>Get Dictionary from Input</b>. Its input should read <b>Shortcut Input</b>.</li>
+      <li>Add <b>Get Dictionary Value</b>: Get <b>Value</b> for <code>items</code> in <b>Dictionary</b>. <span class="copyrow"><button type="button" data-copy="items">Copy key</button></span></li>
+      <li>Add <b>Repeat with Each</b>. It should say: Repeat with each item in <b>Dictionary Value</b>.</li>
+      <li>Inside the repeat (between Repeat and End Repeat), add <b>Log Health Sample</b>, and fill its three fields from <b>Repeat Item</b>:
+        <ul class="map">
+          <li><span>Type</span><span>Repeat Item, key <code>type</code></span><span></span></li>
+          <li><span>Value</span><span>Repeat Item, key <code>value</code></span><span></span></li>
+          <li><span>Unit (the “oz”)</span><span>Repeat Item, key <code>unit</code></span><span></span></li>
+        </ul>
+        For each field: tap it, choose <b>Select Variable</b> (or pick <b>Repeat Item</b> from the bar above the keyboard), then tap the blue <b>Repeat Item</b> token and type the key.</li>
+      <li>Run it once from this app. iPhone asks to let Shortcuts write to Health: allow every type. To skip the pop-up later, turn off <b>Show When Run</b>.</li>
     </ol>
-    <p class="read">After logging, swipe back or tap the app's icon to come back. Every key is always sent, as 0 when a label doesn't list it, so the shortcut never stops on a missing value.</p>
+    <p class="read">That's the whole shortcut. Only nutrients the label lists are sent, so nothing is logged as 0. If Shortcuts stops on a name or unit, tap Type in Log Health Sample and compare its list with the names below, then tell Claude what differs.</p>
+    <ul class="map" id="hkMap"></ul>
+    <p class="read">After logging, swipe back or tap the app's icon to come back.</p>
   </details>
 </section>
 
@@ -276,10 +284,11 @@ const HK_NAME = 'Log Nutrition';
 const APP_URL = 'https://swissbagel.github.io/Nutrition-Label-Reader/';
 let onClaude = false;
 const HK = [
-  ['calories','Dietary Energy','kcal (Cal)'],['protein','Protein','g'],['carbs','Carbohydrates','g'],['fat','Total Fat','g'],
+  ['calories','Dietary Energy','kcal'],['protein','Protein','g'],['carbs','Carbohydrates','g'],['fat','Total Fat','g'],
   ['satFat','Saturated Fat','g'],['sugars','Dietary Sugar','g'],['fiber','Fiber','g'],['sodium','Sodium','mg'],
   ['cholesterol','Dietary Cholesterol','mg'],['calcium','Calcium','mg'],['iron','Iron','mg'],['potassium','Potassium','mg'],['vitaminD','Vitamin D','mcg']
 ];
+const l10n = k => (F.find(f => f[0] === k) || [k, k])[1];
 const SAMPLE = { name:'Granola bar', servingSize:'1 bar (40g)', calories:190, fat:7, satFat:2.5, transFat:0, cholesterol:0, sodium:140, carbs:29, fiber:3, sugars:12, addedSugars:10, protein:4, vitaminD:0, calcium:20, iron:1.1, potassium:120 };
 
 let label = { ...SAMPLE }, servings = 1, isSample = true;
@@ -324,8 +333,14 @@ function draw() {
   $('servSize').textContent = label.servingSize ? 'Serving: ' + label.servingSize : '';
   $('rName').textContent = label.name || '';
   $('sampleNote').hidden = !isSample;
-  const hk = {}; HK.forEach(([k]) => hk[k] = Math.round((+label[k] || 0) * servings * 10) / 10);
-  $('hkBtn').href = 'shortcuts://run-shortcut?name=' + encodeURIComponent(HK_NAME) + '&input=text&text=' + encodeURIComponent(JSON.stringify(hk));
+  const r2 = v => Math.round(v * servings * 100) / 100;
+  const items = HK.filter(([k]) => label[k] != null && isFinite(+label[k])).map(([k,type,unit]) => ({ type, unit, value: r2(+label[k]) }));
+  (label.extra || []).forEach(x => {
+    const key = xKey(x.name), ref = XDV[key];
+    if (!ref || key === 'choline' || x.amount == null || (x.unit && x.unit !== ref[1])) return;
+    items.push({ type: key.replace(/\b\w/g, c => c.toUpperCase()), unit: ref[1], value: r2(+x.amount) });
+  });
+  $('hkBtn').href = 'shortcuts://run-shortcut?name=' + encodeURIComponent(HK_NAME) + '&input=text&text=' + encodeURIComponent(JSON.stringify({ items }));
   $('hkBtn').setAttribute('aria-disabled', isSample ? 'true' : 'false');
   $('hkBtn').hidden = onClaude;
   $('toAppBtn').hidden = !onClaude || isSample;
@@ -398,10 +413,10 @@ function draw() {
   ].map(([b,s]) => `<div class="fact"><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join('');
 }
 
-$('hkMap').innerHTML = HK.map(([k,t,u]) => `<li><code>${k}</code><span>${t}</span><span>${u}</span></li>`).join('');
+$('hkMap').innerHTML = HK.map(([k,t,u]) => `<li><span>${l10n(k)}</span><span>${t}</span><span>${u}</span></li>`).join('');
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-copy]'); if (!b) return;
-  navigator.clipboard?.writeText(b.dataset.copy).then(() => { b.textContent = 'Copied'; setTimeout(() => b.textContent = 'Copy name', 1500); }, () => {});
+  const was = b.textContent; navigator.clipboard?.writeText(b.dataset.copy).then(() => { b.textContent = 'Copied'; setTimeout(() => b.textContent = was, 1500); }, () => {});
 });
 $('minus').addEventListener('click', () => { servings = Math.max(.5, servings - .5); draw(); });
 $('plus').addEventListener('click', () => { servings = Math.min(10, servings + .5); draw(); });
