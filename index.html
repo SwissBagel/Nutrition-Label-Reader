@@ -43,6 +43,9 @@ header p{margin:6px 0 14px;color:var(--soft)}
 .hint{position:relative;text-align:center;color:var(--soft);padding:0 28px;font-size:15px}
 .btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
 .btns>*{flex:1 1 150px}
+[hidden]{display:none!important}
+a.sec{display:grid;place-items:center;min-height:44px;border-radius:10px;font-weight:700;text-decoration:none}
+a.sec:focus-visible{outline:3px solid var(--carb);outline-offset:2px}
 .pri{background:var(--ink);color:var(--bg)}
 .sec{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 2px var(--line)}
 label.pri{display:grid;place-items:center;min-height:44px;border-radius:10px;font-weight:700;cursor:pointer;position:relative}
@@ -58,6 +61,7 @@ label.pri input{position:absolute;width:1px;height:1px;opacity:0}
   <div class="btns">
     <label class="pri">Take photo<input id="photo" type="file" accept="image/*" capture="environment"></label>
     <button class="sec" id="liveBtn" hidden>Live camera</button>
+    <a class="sec" id="claudeBtn" href="https://claude.ai/artifact/8Xkq79mDg2HFkmKCcb4pzT" hidden>Read with Claude</a>
     <button class="pri" id="snapBtn" hidden>Read now</button>
   </div>
   <p id="status" role="status"></p>
@@ -100,6 +104,7 @@ label.pri input{position:absolute;width:1px;height:1px;opacity:0}
   </style>
   <div class="hk">
     <a class="hkbtn" id="hkBtn" href="#hkSetup"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.1 0 3.6 1.2 5.3 3 1.7-1.8 3.2-3 5.3-3 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z"/></svg>Log to Apple Health</a>
+    <a class="hkbtn" id="toAppBtn" href="#" style="background:#0a5cff" hidden>Open in my app</a>
     <span class="sub" id="hkNote"></span>
   </div>
 </section>
@@ -268,6 +273,8 @@ const F = [
 ];
 // key sent to the shortcut, Health sample type, unit to pick in the shortcut
 const HK_NAME = 'Log Nutrition';
+const APP_URL = 'https://swissbagel.github.io/Nutrition-Label-Reader/';
+let onClaude = false;
 const HK = [
   ['calories','Dietary Energy','kcal (Cal)'],['protein','Protein','g'],['carbs','Carbohydrates','g'],['fat','Total Fat','g'],
   ['satFat','Saturated Fat','g'],['sugars','Dietary Sugar','g'],['fiber','Fiber','g'],['sodium','Sodium','mg'],
@@ -320,7 +327,14 @@ function draw() {
   const hk = {}; HK.forEach(([k]) => hk[k] = Math.round((+label[k] || 0) * servings * 10) / 10);
   $('hkBtn').href = 'shortcuts://run-shortcut?name=' + encodeURIComponent(HK_NAME) + '&input=text&text=' + encodeURIComponent(JSON.stringify(hk));
   $('hkBtn').setAttribute('aria-disabled', isSample ? 'true' : 'false');
-  $('hkNote').textContent = isSample ? 'Scan or type a label first.' : 'Logs ' + (servings === 1 ? '1 serving' : $('servOut').textContent + ' servings') + ' \u00b7 needs the one-time setup below';
+  $('hkBtn').hidden = onClaude;
+  $('toAppBtn').hidden = !onClaude || isSample;
+  if (onClaude) {
+    const out = { name: label.name || '', servingSize: label.servingSize || '', dv: label.dv || {}, extra: label.extra || [] };
+    F.forEach(([k]) => out[k] = label[k] ?? null);
+    $('toAppBtn').href = APP_URL + '#label=' + encodeURIComponent(JSON.stringify(out));
+  }
+  $('hkNote').textContent = onClaude ? (isSample ? 'Take a photo first.' : 'Sends these numbers to your app, where you can log them to Apple Health.') : isSample ? 'Scan or type a label first.' : 'Logs ' + (servings === 1 ? '1 serving' : $('servOut').textContent + ' servings') + ' \u00b7 needs the one-time setup below';
   const fatC = num('fat') * 9, carbC = num('carbs') * 4, proC = num('protein') * 4, macro = fatC + carbC + proC;
   $('rCal').textContent = Math.round(label.calories != null ? num('calories') : macro);
 
@@ -594,9 +608,25 @@ $('snapBtn').addEventListener('click', () => {
   c.toBlob(b => { if (b) readImage(b, URL.createObjectURL(b)); }, 'image/jpeg', 0.9);
 });
 
+// numbers handed over from the claude.ai version: #label=<json>
+function fromHash() {
+  const m = location.hash.match(/^#label=(.+)$/); if (!m) return false;
+  try {
+    const j = JSON.parse(decodeURIComponent(m[1]));
+    const next = { name: String(j.name || '').slice(0, 60), servingSize: String(j.servingSize || '').slice(0, 60), dv: {}, extra: [] };
+    F.forEach(([k]) => { const n = parseFloat(j[k]); next[k] = isFinite(n) ? n : null; });
+    if (j.dv && typeof j.dv === 'object') F.forEach(([k]) => { const n = parseFloat(j.dv[k]); if (isFinite(n)) next.dv[k] = n; });
+    if (Array.isArray(j.extra)) next.extra = j.extra.slice(0, 24).filter(x => x && typeof x.name === 'string').map(x => ({ name: x.name.slice(0, 40), amount: isFinite(parseFloat(x.amount)) ? parseFloat(x.amount) : null, unit: String(x.unit || '').slice(0, 5), dv: isFinite(parseFloat(x.dv)) ? parseFloat(x.dv) : null }));
+    label = next; servings = 1; isSample = false;
+    try { history.replaceState(null, '', location.pathname + location.search); } catch {}
+    return true;
+  } catch { return false; }
+}
 const start = d => {
   if (d && d.label) { label = d.label; servings = d.servings || 1; isSample = !!d.isSample; }
+  const handed = fromHash();
   fillForm(); draw(); drawHist();
+  if (handed) { remember(); status('Read by Claude. Your numbers are below.'); }
 };
 const hot = window.claude?.hot;
 hot?.snapshot?.(() => ({ label, servings, isSample }));
@@ -607,7 +637,8 @@ hot?.ready ? hot.ready(start) : start(hot?.data ?? {});
     sample = await window.claude?.use?.('sample');
     if (sample) { const lim = await sample.limits(); imagesOk = !!(lim && lim.images); }
   } catch { sample = null; }
-  if (!sample || !imagesOk) $('hint').innerHTML = 'Tap <b>Take photo</b> and fill the frame with the label. It\u2019s read right on this phone.';
+  if (!sample || !imagesOk) { $('hint').innerHTML = 'Tap <b>Take photo</b> and fill the frame with the label. It\u2019s read right on this phone, or tap <b>Read with Claude</b> for tricky labels.'; $('claudeBtn').hidden = false; }
+  else { onClaude = true; draw(); }
   if (navigator.mediaDevices?.getUserMedia) $('liveBtn').hidden = false;
 })();
 }
