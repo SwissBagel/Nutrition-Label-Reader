@@ -206,29 +206,23 @@ label.pri input{position:absolute;width:1px;height:1px;opacity:0}
 .map{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:4px;font-size:15px}
 .map li{display:grid;grid-template-columns:minmax(0,7.5em) minmax(0,1fr) auto;gap:8px;border-top:1px solid var(--faint);padding:6px 0;margin:0}
 .map li span:last-child{color:var(--soft)}
+.map code{justify-self:start;align-self:start}
 .copyrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px}
 .copyrow button{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 2px var(--line);min-height:40px}
 </style>
 <section class="card panel setup" id="hkSetup">
   <details id="setupBox">
     <summary>Set up Apple Health logging (one time)</summary>
-    <p class="read">The button sends this serving's numbers to a shortcut, and the shortcut saves them in the Health app. You build the shortcut once in Apple's free Shortcuts app: four actions, a few minutes.</p>
+    <p class="read">The button sends this serving's numbers to a shortcut, and the shortcut saves them in the Health app. You build the shortcut once in Apple's free Shortcuts app: one action per nutrient, made quickly with Duplicate.</p>
     <ol>
       <li>Open <b>Shortcuts</b> and tap <b>+</b> to start a new shortcut. Tap its title at the top, choose <b>Rename</b>, and name it exactly <code>Log Nutrition</code>. (That's the shortcut's name, not an action; the app opens it by this name.) <span class="copyrow"><button type="button" data-copy="Log Nutrition">Copy name</button></span></li>
-      <li>Tap the <b>ⓘ</b> (shortcut details) and turn on <b>Show in Share Sheet</b>, so it can receive text. Set the input type to <b>Text</b> only.</li>
-      <li>Add <b>Get Dictionary from Input</b>. Its input should read <b>Shortcut Input</b>.</li>
-      <li>Add <b>Get Dictionary Value</b>: Get <b>Value</b> for <code>items</code> in <b>Dictionary</b>. <span class="copyrow"><button type="button" data-copy="items">Copy key</button></span></li>
-      <li>Add <b>Repeat with Each</b>. It should say: Repeat with each item in <b>Dictionary Value</b>.</li>
-      <li>Inside the repeat (between Repeat and End Repeat), add <b>Log Health Sample</b>, and fill its three fields from <b>Repeat Item</b>:
-        <ul class="map">
-          <li><span>Type</span><span>Repeat Item, key <code>type</code></span><span></span></li>
-          <li><span>Value</span><span>Repeat Item, key <code>value</code></span><span></span></li>
-          <li><span>Unit (the “oz”)</span><span>Repeat Item, key <code>unit</code></span><span></span></li>
-        </ul>
-        For each field: tap it, choose <b>Select Variable</b> (or pick <b>Repeat Item</b> from the bar above the keyboard), then tap the blue <b>Repeat Item</b> token and type the key.</li>
+      <li>In the <b>Receive</b> block at the top, tap <b>Nowhere</b> and turn on <b>Share Sheet</b>, so it can receive the app's text.</li>
+      <li>Add <b>Get Dictionary from Input</b> and set its input to <b>Shortcut Input</b>.</li>
+      <li>Add <b>Log Health Sample</b>. Set <b>Type</b> to <b>Dietary Energy</b>. In the <b>Value</b> row that appears, tap <b>Sample Value</b>, pick <b>Dictionary</b> from the bar above the keyboard, then tap the blue <b>Dictionary</b> token, choose <b>Get Value for Key</b> (or <b>Key</b>) and type <code>calories</code>. Tap the unit (it starts as <b>oz</b>) and pick <b>kcal</b>.</li>
+      <li>Press and hold that action, tap <b>Duplicate</b>, and in the copy change only the Type, the key and the unit to the next row below. Repeat until every row you want is there. The first four rows matter most.</li>
       <li>Run it once from this app. iPhone asks to let Shortcuts write to Health: allow every type. To skip the pop-up later, turn off <b>Show When Run</b>.</li>
     </ol>
-    <p class="read">That's the whole shortcut. Only nutrients the label lists are sent, so nothing is logged as 0. If Shortcuts stops on a name or unit, tap Type in Log Health Sample and compare its list with the names below, then tell Claude what differs.</p>
+    <p class="read">Each row: nutrient on the label, the <b>Type</b> to pick, the <b>key</b> to type, and the unit. Every key is always sent (as 0 if the label leaves it out), so no action ever comes up empty.</p>
     <ul class="map" id="hkMap"></ul>
     <p class="read">After logging, swipe back or tap the app's icon to come back.</p>
   </details>
@@ -340,7 +334,8 @@ function draw() {
     if (!ref || key === 'choline' || x.amount == null || (x.unit && x.unit !== ref[1])) return;
     items.push({ type: key.replace(/\b\w/g, c => c.toUpperCase()), unit: ref[1], value: r2(+x.amount) });
   });
-  $('hkBtn').href = 'shortcuts://run-shortcut?name=' + encodeURIComponent(HK_NAME) + '&input=text&text=' + encodeURIComponent(JSON.stringify({ items }));
+  const flat = {}; HK.forEach(([k]) => flat[k] = r2(+label[k] || 0));
+  $('hkBtn').href = 'shortcuts://run-shortcut?name=' + encodeURIComponent(HK_NAME) + '&input=text&text=' + encodeURIComponent(JSON.stringify({ ...flat, items }));
   $('hkBtn').setAttribute('aria-disabled', isSample ? 'true' : 'false');
   $('hkBtn').hidden = onClaude;
   $('toAppBtn').hidden = !onClaude || isSample;
@@ -413,7 +408,7 @@ function draw() {
   ].map(([b,s]) => `<div class="fact"><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join('');
 }
 
-$('hkMap').innerHTML = HK.map(([k,t,u]) => `<li><span>${l10n(k)}</span><span>${t}</span><span>${u}</span></li>`).join('');
+$('hkMap').innerHTML = HK.map(([k,t,u]) => `<li><span>${t}</span><code>${k}</code><span>${u}</span></li>`).join('');
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-copy]'); if (!b) return;
   const was = b.textContent; navigator.clipboard?.writeText(b.dataset.copy).then(() => { b.textContent = 'Copied'; setTimeout(() => b.textContent = was, 1500); }, () => {});
